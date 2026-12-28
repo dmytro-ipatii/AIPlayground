@@ -4,21 +4,24 @@
 //
 //  One onboarding question — Figma "02 Budget Selection", "03 Dietary Needs
 //  Selection" or "04 Nutritional Goals Selection" — bound to the flow.
+//  Continue pushes the next question with the screen's router; Back pops it.
 //
 
+import DovetailRouter
 import SwiftUI
 
 struct OnboardingStepView: View {
     let step: OnboardingStep
     @Bindable var flow: MealPrepFlow
+    let router: Router
 
     var body: some View {
         OnboardingQuestionScreen(
             progress: step.progress,
             title: title,
             canContinue: flow.canContinue(from: step),
-            onBack: flow.goBack,
-            onContinue: { flow.advance(from: step) }
+            onBack: router.dismissScreen,
+            onContinue: showNext
         ) {
             switch step {
             case .budget:
@@ -38,22 +41,34 @@ struct OnboardingStepView: View {
         case .nutritionalGoals: "Any nutritional goals?"
         }
     }
+
+    /// Pushes the next question. After the last one the flow builds the plan
+    /// and the root swaps to it, so nothing is pushed.
+    private func showNext() {
+        guard let next = flow.advance(from: step) else { return }
+        router.showScreen(.push) { router in
+            OnboardingStepView(step: next, flow: flow, router: router)
+        }
+    }
 }
 
 #Preview("Budget") {
-    NavigationStack {
-        OnboardingStepView(step: .budget, flow: MealPrepFlow())
+    @Previewable @State var flow = MealPrepFlow()
+    DovetailRouterView { router in
+        OnboardingStepView(step: .budget, flow: flow, router: router)
     }
 }
 
 #Preview("Dietary needs") {
-    NavigationStack {
-        OnboardingStepView(step: .dietaryNeeds, flow: MealPrepFlow())
+    @Previewable @State var flow = MealPrepFlow()
+    DovetailRouterView { router in
+        OnboardingStepView(step: .dietaryNeeds, flow: flow, router: router)
     }
 }
 
 #Preview("Nutritional goals") {
-    NavigationStack {
-        OnboardingStepView(step: .nutritionalGoals, flow: MealPrepFlow())
+    @Previewable @State var flow = MealPrepFlow()
+    DovetailRouterView { router in
+        OnboardingStepView(step: .nutritionalGoals, flow: flow, router: router)
     }
 }

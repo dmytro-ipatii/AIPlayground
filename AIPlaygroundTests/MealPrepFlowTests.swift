@@ -2,8 +2,9 @@
 //  MealPrepFlowTests.swift
 //  AIPlaygroundTests
 //
-//  Navigation through Lander → Budget → Dietary needs → Nutritional goals →
-//  Weekly meal plan.
+//  The order of Lander → Budget → Dietary needs → Nutritional goals →
+//  Weekly meal plan. Pushing and popping the screens is the router's job and
+//  is covered by MealPrepFlowUITests.
 //
 
 import Testing
@@ -12,16 +13,12 @@ import Testing
 @MainActor
 struct MealPrepFlowTests {
 
-    @Test func opensOnTheLander() {
-        let flow = MealPrepFlow()
-        #expect(flow.path.isEmpty)
-        #expect(flow.mealPlan == nil)
+    @Test func startsWithoutAPlan() {
+        #expect(MealPrepFlow().mealPlan == nil)
     }
 
-    @Test func startingOpensTheBudgetQuestion() {
-        let flow = MealPrepFlow()
-        flow.start()
-        #expect(flow.path == [.budget])
+    @Test func theFirstQuestionIsTheBudget() {
+        #expect(OnboardingStep.first == .budget)
     }
 
     @Test(arguments: [
@@ -53,21 +50,16 @@ struct MealPrepFlowTests {
 
     @Test func continuingWalksTheQuestionsInOrder() {
         let flow = MealPrepFlow()
-        flow.start()
-        flow.advance(from: .budget)
-        #expect(flow.path == [.budget, .dietaryNeeds])
+        #expect(flow.advance(from: .budget) == .dietaryNeeds)
 
         flow.preferences.dietaryNeeds.toggle(.veggie)
-        flow.advance(from: .dietaryNeeds)
-        #expect(flow.path == [.budget, .dietaryNeeds, .nutritionalGoals])
+        #expect(flow.advance(from: .dietaryNeeds) == .nutritionalGoals)
     }
 
     @Test func anUnansweredQuestionCannotBeSkipped() {
         let flow = MealPrepFlow()
-        flow.start()
-        flow.advance(from: .budget)
-        flow.advance(from: .dietaryNeeds)
-        #expect(flow.path == [.budget, .dietaryNeeds])
+        #expect(flow.advance(from: .dietaryNeeds) == nil)
+        #expect(flow.advance(from: .nutritionalGoals) == nil)
         #expect(flow.mealPlan == nil)
     }
 
@@ -79,29 +71,15 @@ struct MealPrepFlowTests {
             return plan
         }
 
-        flow.start()
         flow.preferences.weeklyBudget = 120
-        flow.advance(from: .budget)
+        #expect(flow.advance(from: .budget) == .dietaryNeeds)
         flow.preferences.dietaryNeeds.toggle(.vegan)
-        flow.advance(from: .dietaryNeeds)
+        #expect(flow.advance(from: .dietaryNeeds) == .nutritionalGoals)
         flow.preferences.nutritionalGoals.toggleNoPreference()
-        flow.advance(from: .nutritionalGoals)
+        #expect(flow.advance(from: .nutritionalGoals) == nil)
 
         #expect(flow.mealPlan == plan)
         #expect(received == flow.preferences)
         #expect(received?.weeklyBudget == 120)
-    }
-
-    @Test func backReturnsToThePreviousScreen() {
-        let flow = MealPrepFlow()
-        flow.start()
-        flow.advance(from: .budget)
-
-        flow.goBack()
-        #expect(flow.path == [.budget])
-        flow.goBack()
-        #expect(flow.path.isEmpty)
-        flow.goBack()
-        #expect(flow.path.isEmpty)
     }
 }

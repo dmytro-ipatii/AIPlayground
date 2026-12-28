@@ -3,8 +3,9 @@
 //  AIPlayground
 //
 //  Drives the MealPrep journey: Lander → three questions → weekly plan.
-//  `path` backs the onboarding `NavigationStack`; once the last question is
-//  answered, `mealPlan` is set and the root swaps to the plan.
+//  The flow decides which question comes next; the screens push it with
+//  their DovetailRouter. Once the last question is answered, `mealPlan` is
+//  set and the root swaps to the plan.
 //
 
 import Observation
@@ -12,6 +13,9 @@ import Observation
 /// The onboarding questions, in order.
 enum OnboardingStep: Hashable, CaseIterable {
     case budget, dietaryNeeds, nutritionalGoals
+
+    /// The question the Lander opens.
+    static var first: OnboardingStep { allCases[0] }
 
     /// Progress bar value: the plan itself is the final quarter, so the
     /// questions show 25%, 50% and 75% (as in Figma).
@@ -33,8 +37,6 @@ enum OnboardingStep: Hashable, CaseIterable {
 
 @Observable
 final class MealPrepFlow {
-    /// Questions currently pushed on top of the Lander.
-    var path: [OnboardingStep] = []
     var preferences = MealPreferences()
     private(set) var mealPlan: MealPlan?
 
@@ -46,10 +48,6 @@ final class MealPrepFlow {
         self.makePlan = makePlan
     }
 
-    func start() {
-        path = [.budget]
-    }
-
     func canContinue(from step: OnboardingStep) -> Bool {
         switch step {
         case .budget: true
@@ -58,18 +56,17 @@ final class MealPrepFlow {
         }
     }
 
-    /// Opens the next question, or builds the plan after the last one.
-    func advance(from step: OnboardingStep) {
-        guard canContinue(from: step) else { return }
-        if let next = step.next {
-            path.append(next)
-        } else {
+    /// Continue on `step`.
+    ///
+    /// - Returns: The question to show next. `nil` after the last question,
+    ///   which builds `mealPlan` instead, and `nil` without doing anything
+    ///   while `step` is unanswered.
+    func advance(from step: OnboardingStep) -> OnboardingStep? {
+        guard canContinue(from: step) else { return nil }
+        guard let next = step.next else {
             mealPlan = makePlan(preferences)
+            return nil
         }
-    }
-
-    /// Back from the first question returns to the Lander.
-    func goBack() {
-        _ = path.popLast()
+        return next
     }
 }

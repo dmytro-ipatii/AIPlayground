@@ -1,0 +1,15 @@
+{
+  "originHash" : "52eaebc5f45fdaabed753638491b646791ff902f91b1ce75819fc21de27bf2ff",
+  "pins" : [
+    {
+      "identity" : "dovetail",
+      "kind" : "remoteSourceControl",
+      "location" : "https://github.com/dmytro-ipatii/Dovetail.git",
+      "state" : {
+        "revision" : "40aee73732e7822c404298cf3e8ccda80d0afa72",
+        "version" : "0.1.0"
+      }
+    }
+  ],
+  "version" : 3
+}
