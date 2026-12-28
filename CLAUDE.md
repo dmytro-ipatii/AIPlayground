@@ -1,0 +1,66 @@
+# CLAUDE.md
+
+This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
+
+## What this is
+
+A SwiftUI iOS app (iOS 27.3+, iPhone/iPad, light mode only) that currently holds one feature: **MealPrep**. It is an onboarding flow (Lander → budget → dietary needs → nutritional goals) that ends on a weekly meal plan. Every screen, token and value comes from a MealPrep Figma file, and the code refers to it throughout ("Figma `Accents/Green`", "Figma \"05 Weekly meal plan\""). A value the Figma file does not give is marked `assumed` in its doc comment. Keep both conventions.
+
+## Commands
+
+The only scheme is `AIPlayground`. There is no linter or formatter configured.
+
+```sh
+# Build
+xcodebuild build -project AIPlayground.xcodeproj -scheme AIPlayground \
+  -destination 'platform=iOS Simulator,name=iPhone 18 Pro'
+
+# All tests (unit + UI)
+xcodebuild test -project AIPlayground.xcodeproj -scheme AIPlayground \
+  -destination 'platform=iOS Simulator,name=iPhone 18 Pro'
+
+# One target / suite / test. Swift Testing tests need the trailing "()"
+xcodebuild test ... -only-testing:AIPlaygroundTests
+xcodebuild test ... -only-testing:AIPlaygroundTests/MealPrepFlowTests
+xcodebuild test ... -only-testing:'AIPlaygroundTests/MealPrepFlowTests/startsWithoutAPlan()'
+xcodebuild test ... -only-testing:AIPlaygroundUITests/MealPrepFlowUITests/testBackReturnsToThePreviousScreen
+```
+
+When only Swift Testing tests run, the XCTest summary still prints `Executed 0 tests`. The real results are on the `◇`/`✔`/`✘` lines and in `** TEST SUCCEEDED/FAILED **`.
+
+## Project setup that affects how code is written
+
+- `AIPlayground.xcodeproj/project.xcproj` is Xcode 27's text project format. Each target is a synchronized **folder**, so a new `.swift` file or asset under `AIPlayground/`, `AIPlaygroundTests/` or `AIPlaygroundUITests/` joins its target automatically. Do not edit the project file to add files.
+- `SWIFT_DEFAULT_ACTOR_ISOLATION = MainActor` and approachable concurrency are on (Swift 5 language mode). Everything is main-actor by default, and the unit test suites are marked `@MainActor`.
+- `MemberImportVisibility` is on: each file must import every module it uses (`import DovetailRouter`, `import UIKit` and so on). A transitive import is not enough.
+- Asset symbols are generated. Refer to catalog entries as `Color(.accentsGreen)` or `ImageResource` (`.iconClock`), not by string names.
+- The only dependency is **DovetailRouter**, from the owner's own `Dovetail` package (SPM, `0.1.0`). It replaced `NavigationStack`.
+
+## Architecture
+
+### Navigation and flow state (`Features/MealPrep`)
+
+- `ContentView` → `MealPrepRootView`, which owns a single `@Observable MealPrepFlow`.
+- The **flow decides, the screen navigates.** `MealPrepFlow.advance(from:)` returns the next `OnboardingStep`, or `nil` when the question is unanswered or was the last one. Each `OnboardingStepView` gets the `Router` from `DovetailRouterView { router in … }`. It pushes the next step with `router.showScreen(.push) { router in … }` and goes back with `router.dismissScreen`.
+- After the last question the flow sets `mealPlan`. The root then replaces the whole router with `WeeklyMealPlanView`, so there is no way back into onboarding.
+- `MealPrepFlow(makePlan:)` takes the plan-generation closure. The default is `MealPlan.sample`, a placeholder until real generation exists. Tests inject their own closure.
+- `OnboardingStep` order (from `CaseIterable`) sets both the question order and the progress values (25/50/75%). `PreferenceSelection<Option>` models a "pick any, or the exclusive *None*" answer (`unanswered` / `noPreference` / `options`).
+- Money is `Decimal` in EUR and is built from whole cents, never from float literals.
+
+### Design system (`DesignSystem/`)
+
+- **Colors have two tiers.** Primitives live in `Resources/DSColors.xcassets`, one color set per Figma variable (`Accents/Green` → `AccentsGreen`). Semantic roles live in `Tokens/DSColor.swift` (`brand`, `surfaceSubtle`, `textOnBrand`…). Components and screens use **roles only**. To re-theme, point a role at a different primitive.
+- **Typography:** apply type with `.dsTextStyle(.title2)` and never `.font(...)` directly. `DSTextStyle` holds the Figma size and weight plus the iOS text style it scales with (`@ScaledMetric`, so Dynamic Type works). `DSTypography.design` switches the font design for the whole app.
+- Spacing (`DSSpacing`) has a raw scale plus semantic aliases (`screenHorizontal`, `cardPadding`…). Prefer the aliases. Radius, size, layout and effect tokens follow the same pattern in `Tokens/`.
+- Icons are Figma SVGs stored as **template** images in `Resources/DSIcons.xcassets` and exposed through the `DSIcon` enum, so color tokens can tint them.
+- Components carry a `DS` prefix and use the system's own patterns where possible: `.buttonStyle(.dsPrimary)` gets its disabled look from `.disabled()`, and `DSSlider` hands its accessibility to a system `Slider`.
+- **Testable geometry lives in pure static functions** apart from the views: `DSSliderMath`, `DSShimmerMath`, `DSVerticalBiasLayout.originY`, `DSProgressBar.clamped`. Put new layout or animation math in the same kind of function so it can be unit-tested.
+- Screens place their content two fifths of the way down the free space with `DSVerticalBiasLayout`. `OnboardingQuestionScreen` falls back to a `ScrollView` through `ViewThatFits` when large Dynamic Type no longer fits.
+- `Gallery/DesignSystemGallery` is a living catalog shown in Xcode Previews only; the app has no route to it. Add new tokens and components to it.
+- Light mode is forced in `AIPlaygroundApp` (`.preferredColorScheme(.light)`) until the color sets get "Dark" appearances.
+
+## Tests
+
+- **Unit tests** (`AIPlaygroundTests`) use Swift Testing (`@Test`, `#expect`, parameterized `arguments:`). `DesignSystemTokenTests` and `DesignSystemResourceTests` pin every token, color-set value and icon to the Figma spec. Changing a token on purpose means updating those expectations too.
+- Unit tests cover flow logic only. Pushing and popping screens is the router's job and is covered by **UI tests** (`MealPrepFlowUITests`, XCTest).
+- UI tests find elements by their **visible English copy** ("Create your meal plan", "Continue", "None", "Bon appetit!") and check the `.isSelected` trait on tiles and day chips. Renaming UI strings or dropping `.accessibilityAddTraits(isSelected ? .isSelected : [])` breaks them.
