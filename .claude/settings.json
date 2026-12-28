@@ -1,0 +1,10 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(xcodebuild build *)",
+      "Bash(xcodebuild test *)",
+      "Bash(xcrun simctl list *)",
+      "Bash(xcrun xctrace *)"
+    ]
+  }
+}

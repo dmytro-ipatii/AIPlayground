@@ -6,6 +6,8 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 A SwiftUI iOS app (iOS 27.3+, iPhone/iPad, light mode only) that currently holds one feature: **MealPrep**. It is an onboarding flow (Lander → budget → dietary needs → nutritional goals) that ends on a weekly meal plan. Every screen, token and value comes from a MealPrep Figma file, and the code refers to it throughout ("Figma `Accents/Green`", "Figma \"05 Weekly meal plan\""). A value the Figma file does not give is marked `assumed` in its doc comment. Keep both conventions.
 
+Design source: _not set yet. Add the MealPrep Figma file URL here._
+
 ## Commands
 
 The only scheme is `AIPlayground`. There is no linter or formatter configured.
@@ -64,3 +66,28 @@ When only Swift Testing tests run, the XCTest summary still prints `Executed 0 t
 - **Unit tests** (`AIPlaygroundTests`) use Swift Testing (`@Test`, `#expect`, parameterized `arguments:`). `DesignSystemTokenTests` and `DesignSystemResourceTests` pin every token, color-set value and icon to the Figma spec. Changing a token on purpose means updating those expectations too.
 - Unit tests cover flow logic only. Pushing and popping screens is the router's job and is covered by **UI tests** (`MealPrepFlowUITests`, XCTest).
 - UI tests find elements by their **visible English copy** ("Create your meal plan", "Continue", "None", "Bon appetit!") and check the `.isSelected` trait on tiles and day chips. Renaming UI strings or dropping `.accessibilityAddTraits(isSelected ? .isSelected : [])` breaks them.
+
+## Working with agents
+
+The project's subagents live in `.claude/agents/`. Delegate to them as described below **without asking first**: this instruction is the user's standing request to use them. The main session is the hub. It plans, passes each agent the context it needs, relays results to the user, and never reports a result an agent hasn't returned yet. Agents don't spawn agents.
+
+| Agent | Role |
+|---|---|
+| `ios-architect` | Designs features and cross-cutting changes, and records ADRs in `docs/decisions/` |
+| `ios-tools-researcher` | Compares frameworks, packages, APIs and tools, with sources |
+| `ios-developer` | Implements an agreed design, with tests |
+| `ios-ai-engineer` | Builds real meal-plan generation (replacing `MealPlan.sample`) |
+| `ios-qa-engineer` | Writes and runs tests, and reports bugs without fixing them |
+| `ios-design-reviewer` | Writes Figma specs before UI work, and audits fidelity and accessibility after it |
+| `ios-security-auditor` | Audits security and privacy (OWASP MASVS) |
+| `ios-performance-engineer` | Measures and diagnoses performance |
+
+Workflow:
+
+1. **New feature or cross-cutting change** (navigation, state, persistence, concurrency, a new dependency): run `ios-architect` first. If a new library, framework or service is in question, run `ios-tools-researcher` alongside it. If there is a Figma frame, run `ios-design-reviewer` for a spec.
+2. **Build**: `ios-developer`, or `ios-ai-engineer` for plan generation. Give it the architect's design and the design spec.
+3. **Verify**: `ios-qa-engineer` after every code change.
+4. **Before merge**: run `/code-review`, plus in parallel whichever reviewers apply. Use `ios-security-auditor` if storage, networking, dependencies, entitlements, build-setting plist keys or AI calls changed. Use `ios-performance-engineer` if lists, animations, launch or heavy views changed. Use `ios-design-reviewer` if any UI changed.
+5. **Fix loop**: reviewers report and don't edit. Send their findings to `ios-developer`, then run `ios-qa-engineer` again.
+
+Small fixes, questions and one-file edits skip steps 1–2. The main session does them directly, then runs `ios-qa-engineer` if code changed.
