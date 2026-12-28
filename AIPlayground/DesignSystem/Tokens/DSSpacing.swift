@@ -21,11 +21,25 @@ enum DSSpacing {
     static let l: CGFloat = 20
     static let xl: CGFloat = 24
     static let xxl: CGFloat = 28
+    static let xxxl: CGFloat = 32
+    static let xxxxl: CGFloat = 56
 
     // MARK: Semantic aliases
 
     /// Screen side margins.
     static let screenHorizontal = l
+    /// Gap between the status bar and a screen's first row.
+    static let screenTop = l
+    /// Gap between a bottom-pinned primary button and the home indicator.
+    static let screenBottom = xl
+    /// Gap between screen sections (day chips → day card).
+    static let sectionGap = xxxl
+    /// Gap between a hero value and the control that changes it ("per week" → slider).
+    static let valueToControl = xxxxl
+    /// Side margins of a paged carousel; the neighbouring pages peek inside them.
+    static let carouselInset = xxl
+    /// Gap between carousel pages.
+    static let carouselGap = s
     /// Gap between a screen header row and its title.
     static let headerToTitle = l
     /// Gap between the back button and the progress bar.

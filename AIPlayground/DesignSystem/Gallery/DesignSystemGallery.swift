@@ -296,6 +296,7 @@ private enum GalleryData {
     static let spacing: [(name: String, value: CGFloat)] = [
         ("xxxs", DSSpacing.xxxs), ("xxs", DSSpacing.xxs), ("xs", DSSpacing.xs), ("s", DSSpacing.s),
         ("m", DSSpacing.m), ("l", DSSpacing.l), ("xl", DSSpacing.xl), ("xxl", DSSpacing.xxl),
+        ("xxxl", DSSpacing.xxxl), ("xxxxl", DSSpacing.xxxxl),
     ]
 
     static let radii: [(name: String, value: CGFloat)] = [

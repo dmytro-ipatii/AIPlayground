@@ -34,6 +34,10 @@ enum DSSize {
     static let tileHeight: CGFloat = 104
     static let skeletonLineHeight: CGFloat = 16
 
+    // Artwork
+    /// Lander illustration (shopping bag).
+    static let heroArtwork: CGFloat = 200
+
     // Strokes
     static let borderHairline: CGFloat = 1
     /// Selected selection-tile outline. Not specified in Figma — assumed.

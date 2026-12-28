@@ -23,6 +23,13 @@ enum DSEffect {
         endPoint: .trailing
     )
     static let brandShimmerBlendMode: BlendMode = .screen
+    /// Band width relative to the text it sweeps (104pt over the 179pt "€82").
+    static let shimmerBandWidthRatio: CGFloat = 104.0 / 179.0
+    /// Band position shown when Reduce Motion is on: where Figma draws it.
+    static let shimmerRestingPhase: Double = 0.39
+    /// Seconds per sweep and pause between sweeps. Figma shows a still frame — assumed.
+    static let shimmerSweepDuration: Double = 1.6
+    static let shimmerPauseDuration: Double = 1.4
 
     /// Default motion for state changes (selection, progress, press).
     static let animation: Animation = .snappy

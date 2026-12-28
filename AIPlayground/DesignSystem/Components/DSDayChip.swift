@@ -9,9 +9,19 @@
 import SwiftUI
 
 struct DSDayChip: View {
-    let title: LocalizedStringKey
+    let title: Text
     let isSelected: Bool
     let action: () -> Void
+
+    init(title: Text, isSelected: Bool, action: @escaping () -> Void) {
+        self.title = title
+        self.isSelected = isSelected
+        self.action = action
+    }
+
+    init(title: LocalizedStringKey, isSelected: Bool, action: @escaping () -> Void) {
+        self.init(title: Text(title), isSelected: isSelected, action: action)
+    }
 
     @ScaledMetric(relativeTo: DSTextStyle.label.relativeTo) private var minHeight = DSSize.dayChipHeight
 
@@ -21,7 +31,7 @@ struct DSDayChip: View {
 
     var body: some View {
         Button(action: action) {
-            Text(title)
+            title
                 .dsTextStyle(.label)
                 .lineLimit(1)
                 .minimumScaleFactor(DSTypography.minimumScaleFactor)

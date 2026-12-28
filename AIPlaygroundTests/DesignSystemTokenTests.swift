@@ -119,6 +119,31 @@ struct DesignSystemTokenTests {
         #expect(DSSize.borderHairline == 1)
     }
 
+    // MARK: Screen layout (values measured on the five Figma frames)
+
+    @Test func screenSpacingMatchesFigma() {
+        #expect(DSSpacing.xxxl == 32)
+        #expect(DSSpacing.xxxxl == 56)
+        #expect(DSSpacing.screenTop == 20)       // status bar → first row
+        #expect(DSSpacing.screenBottom == 24)    // primary button → home indicator
+        #expect(DSSpacing.sectionGap == 32)      // day chips → day card
+        #expect(DSSpacing.valueToControl == 56)  // "per week" → budget slider
+        #expect(DSSpacing.carouselInset == 28)   // day card side margins
+        #expect(DSSpacing.carouselGap == 12)     // gap between day cards
+    }
+
+    @Test func screenSizesMatchFigma() {
+        #expect(DSSize.heroArtwork == 200)
+        #expect(DSLayout.contentVerticalBias == 0.4)
+        #expect(DSLayout.contentMinimumMargin == 24)
+        #expect(DSLayout.tileColumns == 2)
+    }
+
+    @Test func shimmerMatchesFigma() {
+        // "TextAnimationSliding" is a 104pt band over the 179pt-wide "€82".
+        #expect(abs(DSEffect.shimmerBandWidthRatio - 104.0 / 179.0) < 0.0001)
+    }
+
     @Test func everyIconResolvesFromTheCatalog() {
         for icon in DSIcon.allCases {
             #expect(UIImage(resource: icon.resource).size != .zero, "\(icon)")
@@ -178,5 +203,48 @@ struct DesignSystemBehaviorTests {
         #expect(DSSliderMath.value(forLocation: 10, trackWidth: 20, thumbSize: thumb, in: 0...100, step: nil) == 0)
         #expect(DSSliderMath.thumbOffset(forValue: 50, trackWidth: 20, thumbSize: thumb, in: 0...100) == 0)
         #expect(DSSliderMath.thumbOffset(forValue: 5, trackWidth: width, thumbSize: thumb, in: 5...5) == 0)
+    }
+
+    // MARK: Vertical bias layout
+
+    @Test func biasLayoutPlacesContentTwoFifthsDownTheFreeSpace() {
+        // Figma dietary screen: 548pt between title and button, 344pt grid.
+        let origin = DSVerticalBiasLayout.originY(available: 548, content: 344, bias: 0.4)
+        #expect(abs(origin - 81.6) < 0.001)
+    }
+
+    @Test func biasLayoutPinsOverflowingContentToTheTop() {
+        #expect(DSVerticalBiasLayout.originY(available: 100, content: 300, bias: 0.4) == 0)
+    }
+
+    @Test func biasLayoutMarginDoesNotMoveContentThatFits() {
+        let origin = DSVerticalBiasLayout.originY(available: 548, content: 344, bias: 0.4, margin: 24)
+        #expect(abs(origin - 81.6) < 0.001)
+    }
+
+    @Test func biasLayoutKeepsTheMarginWhenSpaceIsTight() {
+        // Bias alone would leave 22.4pt above and 33.6pt below.
+        #expect(DSVerticalBiasLayout.originY(available: 400, content: 344, bias: 0.4, margin: 24) == 24)
+        // Bias alone would leave 0pt below.
+        #expect(DSVerticalBiasLayout.originY(available: 400, content: 300, bias: 1, margin: 20) == 80)
+    }
+
+    @Test func biasLayoutClampsTheBias() {
+        #expect(DSVerticalBiasLayout.originY(available: 300, content: 100, bias: 2) == 200)
+        #expect(DSVerticalBiasLayout.originY(available: 300, content: 100, bias: -1) == 0)
+    }
+
+    // MARK: Shimmer
+
+    @Test func shimmerSweepsThenRests() {
+        #expect(DSShimmerMath.phase(at: 0, sweep: 2, pause: 1) == 0)
+        #expect(DSShimmerMath.phase(at: 1, sweep: 2, pause: 1) == 0.5)
+        #expect(DSShimmerMath.phase(at: 2.5, sweep: 2, pause: 1) == 1)
+        #expect(DSShimmerMath.phase(at: 3.5, sweep: 2, pause: 1) == 0.25) // next cycle
+    }
+
+    @Test func shimmerBandStartsAndEndsOutsideTheText() {
+        #expect(DSShimmerMath.bandOffset(phase: 0, width: 100, bandWidth: 50) == -50)
+        #expect(DSShimmerMath.bandOffset(phase: 1, width: 100, bandWidth: 50) == 100)
     }
 }

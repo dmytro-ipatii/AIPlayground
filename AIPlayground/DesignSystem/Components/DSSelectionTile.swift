@@ -14,17 +14,21 @@ import SwiftUI
 
 struct DSSelectionTile: View {
     let emoji: String?
-    let title: LocalizedStringKey
+    let title: Text
     let isSelected: Bool
     let action: () -> Void
 
     @ScaledMetric(relativeTo: DSTextStyle.body.relativeTo) private var minHeight = DSSize.tileHeight
 
-    init(emoji: String? = nil, title: LocalizedStringKey, isSelected: Bool, action: @escaping () -> Void) {
+    init(emoji: String? = nil, title: Text, isSelected: Bool, action: @escaping () -> Void) {
         self.emoji = emoji
         self.title = title
         self.isSelected = isSelected
         self.action = action
+    }
+
+    init(emoji: String? = nil, title: LocalizedStringKey, isSelected: Bool, action: @escaping () -> Void) {
+        self.init(emoji: emoji, title: Text(title), isSelected: isSelected, action: action)
     }
 
     private var shape: RoundedRectangle {
@@ -39,7 +43,7 @@ struct DSSelectionTile: View {
                         .dsTextStyle(.emojiMedium)
                         .accessibilityHidden(true)
                 }
-                Text(title)
+                title
                     .dsTextStyle(.body)
                     .lineLimit(1)
                     .minimumScaleFactor(DSTypography.minimumScaleFactor)
