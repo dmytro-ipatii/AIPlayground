@@ -30,6 +30,8 @@ xcodebuild test ... -only-testing:AIPlaygroundUITests/MealPrepFlowUITests/testBa
 
 When only Swift Testing tests run, the XCTest summary still prints `Executed 0 tests`. The real results are on the `◇`/`✔`/`✘` lines and in `** TEST SUCCEEDED/FAILED **`.
 
+Prefer the `xcode-test` skill (`bash .claude/skills/xcode-test/scripts/xcb.sh test …`, same arguments as above). It runs these commands, saves the full log to `$TMPDIR`, and prints only the result lines. The `run-app` skill builds, launches and screenshots the app on the simulator.
+
 ## Project setup that affects how code is written
 
 - `AIPlayground.xcodeproj/project.xcproj` is Xcode 27's text project format. Each target is a synchronized **folder**, so a new `.swift` file or asset under `AIPlayground/`, `AIPlaygroundTests/` or `AIPlaygroundUITests/` joins its target automatically. Do not edit the project file to add files.
@@ -91,3 +93,11 @@ Workflow:
 5. **Fix loop**: reviewers report and don't edit. Send their findings to `ios-developer`, then run `ios-qa-engineer` again.
 
 Small fixes, questions and one-file edits skip steps 1–2. The main session does them directly, then runs `ios-qa-engineer` if code changed.
+
+### Project skills
+
+Shared procedures live in `.claude/skills/` as skills: `xcode-test` (build and test), `run-app` (simulator launch and screenshots) and `design-system-change` (the files each kind of design-system change touches, plus an audit checklist). Agent prompts hold each agent's role. Skills hold the procedures several agents share.
+
+- Subagents don't inherit skills from the main session. An agent gets a skill only through `skills:` in its frontmatter, which loads the full SKILL.md at startup. Agents with a `tools:` allowlist can't load skills any other way.
+- Because a preloaded skill is always in the agent's context, keep each SKILL.md short and put the detail in scripts. Invoke scripts as `bash <path>` from the repo root, so the allow rules in `.claude/settings.json` match.
+- Checked-in agents preload project skills only. A plugin skill that isn't installed on a machine is skipped without warning (the figma skills in `ios-design-reviewer` are the one exception).

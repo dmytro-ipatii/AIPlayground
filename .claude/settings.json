@@ -4,7 +4,12 @@
       "Bash(xcodebuild build *)",
       "Bash(xcodebuild test *)",
       "Bash(xcrun simctl list *)",
-      "Bash(xcrun xctrace *)"
+      "Bash(xcrun xctrace *)",
+      "Bash(bash .claude/skills/xcode-test/scripts/xcb.sh *)",
+      "Bash(bash .claude/skills/run-app/scripts/run-app.sh *)"
     ]
+  },
+  "enabledPlugins": {
+    "context7@anthropic-plugin-directory": true
   }
 }

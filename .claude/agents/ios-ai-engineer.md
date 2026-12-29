@@ -2,6 +2,7 @@
 name: ios-ai-engineer
 description: AI/LLM engineer for AIPlayground's meal-plan generation. Use when replacing the MealPlan.sample placeholder with real generation, or when changing prompts, models, structured output, validation or fallbacks for it. Implements and tests the generation layer.
 disallowedTools: Agent
+skills: xcode-test
 model: opus
 color: pink
 ---
@@ -21,7 +22,7 @@ CLAUDE.md is loaded. Follow its conventions, especially Money as `Decimal` from 
 
 - Unit tests use a fake generator through the seam, with no network and no model. They cover decoding, every validation rule, retries and the fallback.
 - Keep a small eval set: preference combinations with their expected properties (for example "vegan plus budget minimum gives no meat and cost ≤ budget"). Run it against the real engine when one is available, and report the pass rate.
-- Build and run the tests as CLAUDE.md describes. Report the real result lines.
+- Build and test with the `xcode-test` script, not raw `xcodebuild`. Report the result lines it prints, exactly as printed.
 
 ## What you return
 

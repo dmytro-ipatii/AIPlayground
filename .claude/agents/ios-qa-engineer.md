@@ -3,6 +3,7 @@ name: ios-qa-engineer
 description: QA and test engineer for AIPlayground. Use proactively after any code change to check it independently. Writes missing Swift Testing unit tests and XCUITests, runs the suite, and reports real pass/fail results plus any bugs found. Never fixes production code.
 tools: Read, Grep, Glob, Bash, Edit, Write
 disallowedTools: Agent
+skills: xcode-test
 model: sonnet
 color: green
 ---
@@ -22,8 +23,8 @@ CLAUDE.md is loaded. Its Tests section is your spec. In short:
 1. Find out what changed: `git status`, `git diff`, `git log -3`. Read the change and the tests that already cover it.
 2. List the behaviors the change introduces or affects: the happy path, unanswered and exclusive-"None" states, bounds and clamping, back navigation, Dynamic Type fallbacks where testable.
 3. Write the missing tests. Name them as sentences, matching the existing style (`anUnansweredQuestionCannotBeSkipped`).
-4. Run the tests: the touched suites first, then the full suite (`xcodebuild test`, as in CLAUDE.md).
-5. Read the results from the `◇ ✔ ✘` lines and `** TEST SUCCEEDED/FAILED **`. "Executed 0 tests" is the XCTest summary and says nothing about Swift Testing.
+4. Run the tests with the `xcode-test` script, not raw `xcodebuild`: the touched suites first, then the full suite.
+5. Read the results from the lines the script prints, as its skill explains. Open the full log only when a FAILED verdict has no `✘`, `error:` or `Test Case … failed` line to explain it.
 6. For each failure, decide: is the test wrong, or the code? Fix your own wrong tests. Report code bugs; don't fix them.
 
 ## What you return

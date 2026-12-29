@@ -1,0 +1,102 @@
+#!/usr/bin/env bash
+#
+# Build AIPlayground for the simulator, install it, launch it and optionally
+# take a screenshot, at the default or a chosen Dynamic Type size.
+#
+#   bash run-app.sh
+#   bash run-app.sh --screenshot /path/lander.png
+#   bash run-app.sh --screenshot /path/lander-ax5.png --content-size accessibility-extra-extra-extra-large
+#   bash run-app.sh --screenshot /path/x.png -- -SomeLaunchArgument YES
+#
+# DEVICE overrides the simulator name (default: iPhone 18 Pro).
+# SETTLE overrides the seconds to wait after launch before the screenshot (default: 3).
+# The content size and the status bar override are restored when the script exits.
+
+set -euo pipefail
+
+usage() {
+    echo "usage: bash run-app.sh [--screenshot <png>] [--content-size <size>] [-- <launch args...>]" >&2
+    exit 64
+}
+
+screenshot=""
+content_size=""
+launch_args=()
+while [[ $# -gt 0 ]]; do
+    case "$1" in
+        --screenshot)   [[ $# -ge 2 ]] || usage; screenshot="$2"; shift 2 ;;
+        --content-size) [[ $# -ge 2 ]] || usage; content_size="$2"; shift 2 ;;
+        --)             shift; launch_args=("$@"); break ;;
+        *)              usage ;;
+    esac
+done
+
+script_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+repo_root="$(git -C "$script_dir" rev-parse --show-toplevel)"
+device="${DEVICE:-iPhone 18 Pro}"
+settle="${SETTLE:-3}"
+tmp="${TMPDIR:-/tmp}"
+tmp="${tmp%/}"
+derived_data="$tmp/aiplayground-dd"
+log="$tmp/aiplayground-run-$(date +%Y%m%d-%H%M%S)-$$.log"
+
+# Pick the simulator: a booted one with this name, else the newest runtime's.
+device_lines="$(xcrun simctl list devices available | grep -E "^ +${device} \(")" || {
+    echo "no available simulator named '$device'" >&2
+    exit 1
+}
+udid="$(grep '(Booted)' <<<"$device_lines" | head -1 | grep -oE '[0-9A-F-]{36}' || true)"
+if [[ -z "$udid" ]]; then
+    udid="$(tail -1 <<<"$device_lines" | grep -oE '[0-9A-F-]{36}')"
+    echo "booting $device ($udid)"
+    xcrun simctl boot "$udid"
+fi
+xcrun simctl bootstatus "$udid" >/dev/null
+open -a Simulator --args -CurrentDeviceUDID "$udid" >/dev/null 2>&1 || true
+
+echo "building for $device ($udid), log: $log"
+cd "$repo_root"
+if ! xcodebuild build \
+        -project AIPlayground.xcodeproj \
+        -scheme AIPlayground \
+        -destination "platform=iOS Simulator,id=$udid" \
+        -derivedDataPath "$derived_data" >"$log" 2>&1; then
+    grep -E '(^|[^A-Za-z])error: ' "$log" | grep -vE '^[[:space:]]*\|' | awk '!seen[$0]++' | head -40
+    echo "** BUILD FAILED ** (full log: $log)"
+    exit 65
+fi
+
+app="$derived_data/Build/Products/Debug-iphonesimulator/AIPlayground.app"
+bundle_id="$(plutil -extract CFBundleIdentifier raw "$app/Info.plist")"
+
+previous_size="$(xcrun simctl ui "$udid" content_size)"
+restore() {
+    if [[ -n "$content_size" ]]; then
+        xcrun simctl ui "$udid" content_size "$previous_size" || true
+        echo "content size restored to $previous_size"
+    fi
+    if [[ -n "$screenshot" ]]; then
+        xcrun simctl status_bar "$udid" clear || true
+    fi
+}
+trap restore EXIT
+
+if [[ -n "$content_size" ]]; then
+    xcrun simctl ui "$udid" content_size "$content_size"
+fi
+if [[ -n "$screenshot" ]]; then
+    # Figma frames show 9:41 and a full battery; match them for comparison.
+    xcrun simctl status_bar "$udid" override --time 9:41 --batteryState charged --batteryLevel 100 \
+        --cellularBars 4 --wifiBars 3
+fi
+
+xcrun simctl install "$udid" "$app"
+xcrun simctl launch --terminate-running-process "$udid" "$bundle_id" ${launch_args[@]+"${launch_args[@]}"} >/dev/null
+echo "launched $bundle_id (content size: $(xcrun simctl ui "$udid" content_size))"
+
+if [[ -n "$screenshot" ]]; then
+    mkdir -p "$(dirname "$screenshot")"
+    sleep "$settle"
+    xcrun simctl io "$udid" screenshot --type=png "$screenshot" >/dev/null 2>&1
+    echo "screenshot: $screenshot"
+fi
