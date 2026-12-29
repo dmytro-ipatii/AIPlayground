@@ -8,7 +8,8 @@
 #   bash xcb.sh test -only-testing:AIPlaygroundTests/MealPrepFlowTests
 #   bash xcb.sh test -only-testing:'AIPlaygroundTests/MealPrepFlowTests/startsWithoutAPlan()'
 #
-# DESTINATION overrides the simulator (default: iPhone 18 Pro).
+# DESTINATION overrides the simulator (default: iPhone 18 Pro on iOS 27.3,
+# the deployment target).
 # Exits with xcodebuild's own status.
 
 set -euo pipefail
@@ -28,7 +29,7 @@ esac
 
 script_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 repo_root="$(git -C "$script_dir" rev-parse --show-toplevel)"
-destination="${DESTINATION:-platform=iOS Simulator,name=iPhone 18 Pro}"
+destination="${DESTINATION:-platform=iOS Simulator,name=iPhone 18 Pro,OS=27.3}"
 log="${TMPDIR:-/tmp}"
 log="${log%/}/aiplayground-xcb-$(date +%Y%m%d-%H%M%S)-$$.log"
 

@@ -1,44 +1,50 @@
 # CLAUDE.md
 
-This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
-
 ## What this is
 
-A SwiftUI iOS app (iOS 27.3+, iPhone/iPad, light mode only) that currently holds one feature: **MealPrep**. It is an onboarding flow (Lander → budget → dietary needs → nutritional goals) that ends on a weekly meal plan. Every screen, token and value comes from a MealPrep Figma file, and the code refers to it throughout ("Figma `Accents/Green`", "Figma \"05 Weekly meal plan\""). A value the Figma file does not give is marked `assumed` in its doc comment. Keep both conventions.
+A SwiftUI iOS app (iOS 27.3+, iPhone and iPad in portrait and landscape, light mode only) that currently holds one feature: **MealPrep**. It is an onboarding flow (Lander → budget → dietary needs → nutritional goals) that ends on a weekly meal plan. Every screen, token and value comes from a MealPrep Figma file, and the code refers to it throughout ("Figma `Accents/Green`", "Figma \"05 Weekly meal plan\""). A value the Figma file does not give is marked `assumed` in its doc comment. Keep both conventions.
 
-Design source: _not set yet. Add the MealPrep Figma file URL here._
+### Design source
+
+Figma file key `TrvHLqhWbrtX3EeY2iArwm`: https://www.figma.com/design/TrvHLqhWbrtX3EeY2iArwm/mealprep_design. All frames are on one page (`0:1`). The Figma tools take the file key and one of these node ids:
+
+| Frame | Node id | Code |
+|---|---|---|
+| 01 Lander | `1:2` | `LanderView` |
+| 02 Budget Selection | `1:3` | `OnboardingStepView` + `BudgetPicker`, laid out by `OnboardingQuestionScreen` |
+| 03 Dietary Needs Selection | `1:309` | `OnboardingStepView` + `PreferenceTileGrid` |
+| 04 Nutritional Goals Selection | `14:126` | `OnboardingStepView` + `PreferenceTileGrid` |
+| 05 Weekly meal plan | `15:181` | `WeeklyMealPlanView`, `DayPlanCard` |
+| Components › Button | `1:429` | `DSPrimaryButtonStyle` |
+| Components › LoadingBar | `1:199` | `DSProgressBar` |
+| Components › Icon | `19:540` | `DSIconButton` |
+
+The day row in "05" reads Mon Tue Thu Wed. That is a slip in the file: the code keeps calendar order.
 
 ## Commands
 
-The only scheme is `AIPlayground`. There is no linter or formatter configured.
+The only scheme is `AIPlayground`. There is no linter or formatter configured. Build and test through the `xcode-test` skill. Its script saves the full log to `$TMPDIR` and prints only the result lines. Here `xcb` stands for `bash .claude/skills/xcode-test/scripts/xcb.sh`, run from the repo root:
 
 ```sh
-# Build
-xcodebuild build -project AIPlayground.xcodeproj -scheme AIPlayground \
-  -destination 'platform=iOS Simulator,name=iPhone 18 Pro'
-
-# All tests (unit + UI)
-xcodebuild test -project AIPlayground.xcodeproj -scheme AIPlayground \
-  -destination 'platform=iOS Simulator,name=iPhone 18 Pro'
-
-# One target / suite / test. Swift Testing tests need the trailing "()"
-xcodebuild test ... -only-testing:AIPlaygroundTests
-xcodebuild test ... -only-testing:AIPlaygroundTests/MealPrepFlowTests
-xcodebuild test ... -only-testing:'AIPlaygroundTests/MealPrepFlowTests/startsWithoutAPlan()'
-xcodebuild test ... -only-testing:AIPlaygroundUITests/MealPrepFlowUITests/testBackReturnsToThePreviousScreen
+xcb build                                                   # app target only
+xcb test                                                    # unit + UI
+xcb test -only-testing:AIPlaygroundTests/MealPrepFlowTests
+xcb test -only-testing:'AIPlaygroundTests/MealPrepFlowTests/startsWithoutAPlan()'   # Swift Testing needs the "()"
 ```
 
-When only Swift Testing tests run, the XCTest summary still prints `Executed 0 tests`. The real results are on the `◇`/`✔`/`✘` lines and in `** TEST SUCCEEDED/FAILED **`.
+The skill lists the other scopes and explains the output. The `run-app` skill builds, launches and screenshots the app on the simulator.
 
-Prefer the `xcode-test` skill (`bash .claude/skills/xcode-test/scripts/xcb.sh test …`, same arguments as above). It runs these commands, saves the full log to `$TMPDIR`, and prints only the result lines. The `run-app` skill builds, launches and screenshots the app on the simulator.
+Without the script: `xcodebuild test -project AIPlayground.xcodeproj -scheme AIPlayground -destination 'platform=iOS Simulator,name=iPhone 18 Pro,OS=27.3'`. The destination's `OS` matches the deployment target, so xcodebuild never lands on a same-named simulator with an older runtime, which can't run the app. When the deployment target moves, move it here and in the defaults of `xcb.sh` and `run-app.sh`.
+
+Build for the simulator only. The app target signs manually with the owner's provisioning profiles, so a device build fails on any other setup.
 
 ## Project setup that affects how code is written
 
 - `AIPlayground.xcodeproj/project.xcproj` is Xcode 27's text project format. Each target is a synchronized **folder**, so a new `.swift` file or asset under `AIPlayground/`, `AIPlaygroundTests/` or `AIPlaygroundUITests/` joins its target automatically. Do not edit the project file to add files.
-- `SWIFT_DEFAULT_ACTOR_ISOLATION = MainActor` and approachable concurrency are on (Swift 5 language mode). Everything is main-actor by default, and the unit test suites are marked `@MainActor`.
-- `MemberImportVisibility` is on: each file must import every module it uses (`import DovetailRouter`, `import UIKit` and so on). A transitive import is not enough.
+- `SWIFT_DEFAULT_ACTOR_ISOLATION = MainActor` is set on the **app target only**. Approachable concurrency is on in every target (Swift 5 language mode). App code is main-actor by default. Test code is not, so mark a new unit test suite `@MainActor`, and each new UI test method, as the existing tests do.
+- `MemberImportVisibility` is on in every target: each file must import every module it uses (`import DovetailRouter`, `import UIKit` and so on). A transitive import is not enough.
 - Asset symbols are generated. Refer to catalog entries as `Color(.accentsGreen)` or `ImageResource` (`.iconClock`), not by string names.
-- The only dependency is **DovetailRouter**, from the owner's own `Dovetail` package (SPM, `0.1.0`). It replaced `NavigationStack`.
+- The only dependency is **DovetailRouter**, from the owner's own `Dovetail` package (https://github.com/dmytro-ipatii/Dovetail). It replaced `NavigationStack`. The project accepts any version from 0.1.0 up to, but not including, 1.0.0, and `Package.resolved` pins 0.1.0. It is not a widely known library, so read its API instead of guessing it. The README and `DovetailRouter.docc` are in the checkout at `~/Library/Developer/Xcode/DerivedData/AIPlayground-*/SourcePackages/checkouts/Dovetail`, which exists once Xcode has resolved packages.
 
 ## Architecture
 
@@ -66,8 +72,14 @@ Prefer the `xcode-test` skill (`bash .claude/skills/xcode-test/scripts/xcb.sh te
 ## Tests
 
 - **Unit tests** (`AIPlaygroundTests`) use Swift Testing (`@Test`, `#expect`, parameterized `arguments:`). `DesignSystemTokenTests` and `DesignSystemResourceTests` pin every token, color-set value and icon to the Figma spec. Changing a token on purpose means updating those expectations too.
+- Each test file is named after the area it covers (`MealPrepModelTests`, `MealPrepFlowTests`, `MealPrepFlowUITests`). Add a test to the matching file, or start a new file named the same way.
 - Unit tests cover flow logic only. Pushing and popping screens is the router's job and is covered by **UI tests** (`MealPrepFlowUITests`, XCTest).
 - UI tests find elements by their **visible English copy** ("Create your meal plan", "Continue", "None", "Bon appetit!") and check the `.isSelected` trait on tiles and day chips. Renaming UI strings or dropping `.accessibilityAddTraits(isSelected ? .isSelected : [])` breaks them.
+
+## Git
+
+- New features and cross-cutting changes (step 1 of the agent workflow below) go on a branch off `main`. The branch is merged back once the before-merge checks pass. Small fixes go straight to `main`.
+- A commit message is a single sentence-case line in the past tense: "Replaced NavigationStack with DovetailRouter library", "Added base skills".
 
 ## Working with agents
 

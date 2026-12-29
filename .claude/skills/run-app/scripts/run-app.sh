@@ -9,6 +9,7 @@
 #   bash run-app.sh --screenshot /path/x.png -- -SomeLaunchArgument YES
 #
 # DEVICE overrides the simulator name (default: iPhone 18 Pro).
+# IOS_VERSION overrides its runtime (default: 27.3, the deployment target).
 # SETTLE overrides the seconds to wait after launch before the screenshot (default: 3).
 # The content size and the status bar override are restored when the script exits.
 
@@ -34,21 +35,28 @@ done
 script_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 repo_root="$(git -C "$script_dir" rev-parse --show-toplevel)"
 device="${DEVICE:-iPhone 18 Pro}"
+ios_version="${IOS_VERSION:-27.3}"
 settle="${SETTLE:-3}"
 tmp="${TMPDIR:-/tmp}"
 tmp="${tmp%/}"
 derived_data="$tmp/aiplayground-dd"
 log="$tmp/aiplayground-run-$(date +%Y%m%d-%H%M%S)-$$.log"
 
-# Pick the simulator: a booted one with this name, else the newest runtime's.
-device_lines="$(xcrun simctl list devices available | grep -E "^ +${device} \(")" || {
-    echo "no available simulator named '$device'" >&2
+# Pick the simulator with this name on this runtime: a booted one, else the
+# first. Same-named simulators on older runtimes can't run the app. The name
+# is compared as plain text, because iPad names contain parentheses.
+device_lines="$(xcrun simctl list devices available |
+    awk -v runtime="-- iOS ${ios_version} --" -v prefix="${device} (" '
+        /^-- / { on = ($0 == runtime); next }
+        on { line = $0; sub(/^ +/, "", line); if (index(line, prefix) == 1) print }')"
+[[ -n "$device_lines" ]] || {
+    echo "no available simulator named '$device' on iOS $ios_version" >&2
     exit 1
 }
 udid="$(grep '(Booted)' <<<"$device_lines" | head -1 | grep -oE '[0-9A-F-]{36}' || true)"
 if [[ -z "$udid" ]]; then
-    udid="$(tail -1 <<<"$device_lines" | grep -oE '[0-9A-F-]{36}')"
-    echo "booting $device ($udid)"
+    udid="$(head -1 <<<"$device_lines" | grep -oE '[0-9A-F-]{36}')"
+    echo "booting $device on iOS $ios_version ($udid)"
     xcrun simctl boot "$udid"
 fi
 xcrun simctl bootstatus "$udid" >/dev/null

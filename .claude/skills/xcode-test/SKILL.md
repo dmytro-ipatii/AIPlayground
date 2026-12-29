@@ -24,24 +24,23 @@ Run these from the repo root. `xcb` stands for `bash .claude/skills/xcode-test/s
 
 - `build` compiles the app target only. A broken test file shows up only with `build-for-testing` or `test`.
 - Unit tests take about 10 s and the UI tests about 35 s. Run the narrowest scope first. Run the full suite before you report a change to shared code.
-- `DESTINATION='platform=iOS Simulator,name=…'` picks another simulator.
+- `DESTINATION='platform=iOS Simulator,name=…,OS=…'` picks another simulator. Keep `OS` in it, or xcodebuild may pick a same-named simulator on a runtime older than the deployment target.
 
 ## Reading the output
 
 ```
-xcodebuild test  (destination: platform=iOS Simulator,name=iPhone 18 Pro)
-full log: /var/folders/…/T/aiplayground-xcb-20261229-102022-18147.log
-Swift Testing: ✔ Test run with 54 tests in 9 suites passed after 0.041 seconds.
-XCTest: Executed 3 tests, with 0 failures (0 unexpected) in 32.921 (32.937) seconds
-Swift Testing: ✔ Test run with 1 test in 1 suite passed after 3.936 seconds.
+xcodebuild test  (destination: platform=iOS Simulator,name=iPhone 18 Pro,OS=27.3)
+full log: /var/folders/…/T/aiplayground-xcb-20261229-124436-25190.log
+Swift Testing: ✔ Test run with 53 tests in 8 suites passed after 0.033 seconds.
+XCTest: Executed 3 tests, with 0 failures (0 unexpected) in 32.980 (32.990) seconds
 ** TEST SUCCEEDED **
 exit status: 0
 ```
 
 | Line | Meaning |
 |---|---|
-| `Swift Testing: ✔/✘ Test run with N tests…` | One per test target that has Swift Testing tests, in either order: the unit tests (54 today) and the template `example()` in the UI target (1). |
-| `XCTest: Executed N tests, with F failures` | The XCTest UI tests. A count of 0 is hidden, because it is the empty XCTest summary of the unit target. |
+| `Swift Testing: ✔/✘ Test run with N tests…` | The unit tests (53 today). They are the only Swift Testing tests, so there is one such line. |
+| `XCTest: Executed N tests, with F failures` | The XCTest UI tests. A count of 0 is hidden: it is the empty XCTest summary of the unit target, whose tests are all Swift Testing. Plain xcodebuild prints that `Executed 0 tests` line, and it doesn't mean the tests were skipped. |
 | `✘ Test x() recorded an issue at File.swift:5:9: Expectation failed: …` | A Swift Testing failure, with its location and the failed expectation. |
 | `File.swift:5: error: -[Class testX] : XCTAssert… failed` and `Test Case '…' failed` | An XCTest failure. |
 | `File.swift:5:22: error: …` | A compiler error. Repeats are removed and only the first 40 are shown. |

@@ -23,7 +23,7 @@ Run these from the repo root. `run-app` stands for `bash .claude/skills/run-app/
 - When taking a screenshot, the status bar is set to 9:41 with full battery to match the Figma frames.
 - The content size and status bar are restored when the script exits, so later UI tests run at the default size.
 - Write screenshots to the session scratchpad or `$TMPDIR`, never into the repo. Then open the PNG with the Read tool to look at it.
-- `DEVICE='iPhone 18 Pro'` picks the simulator. `SETTLE=5` waits longer before the screenshot, for example while an animation is running.
+- `DEVICE='iPhone 18 Pro'` and `IOS_VERSION=27.3` pick the simulator and its runtime (the defaults; 27.3 is the deployment target). `SETTLE=5` waits longer before the screenshot, for example while an animation is running.
 
 ## Limits
 
