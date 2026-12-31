@@ -19,6 +19,7 @@ extension View {
 
 private struct DSShimmerModifier: ViewModifier {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.colorScheme) private var colorScheme
 
     func body(content: Content) -> some View {
         content.overlay {
@@ -32,7 +33,7 @@ private struct DSShimmerModifier: ViewModifier {
                      ))
             }
             .mask { content }
-            .blendMode(DSEffect.brandShimmerBlendMode)
+            .blendMode(DSEffect.brandShimmerBlendMode(for: colorScheme))
             .allowsHitTesting(false)
             .accessibilityHidden(true)
         }

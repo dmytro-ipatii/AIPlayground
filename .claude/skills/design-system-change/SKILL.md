@@ -11,8 +11,8 @@ Each design-system change spans the asset catalog, a token file, the tests that 
 
 | Change | Asset / source | Token / code | Tests that pin it | Gallery (`Gallery/DesignSystemGallery.swift`) |
 |---|---|---|---|---|
-| **Color primitive** | `Resources/DSColors.xcassets/<Name>.colorset`, named after the Figma variable (`Accents/Green` → `AccentsGreen`). sRGB, hex components, light only. | none (primitives are never used in views) | `DesignSystemResourceTests.figmaColors`: add `(name, r, g, b, alpha)` with the Figma variable in a comment | (shown through its role) |
-| **Color role** | an existing primitive | `Tokens/DSColor.swift`: a `static let` under the right `MARK`, doc comment naming the Figma variable | `DesignSystemTokenTests.semanticColorRolesPointAtTheirFigmaPrimitives`: add `(role, DSColor.x, "Primitive")` | `GalleryData.colors` |
+| **Color primitive** | `Resources/DSColors.xcassets/<Name>.colorset`, named after the Figma variable (`Accents/Green` → `AccentsGreen`). sRGB, hex components, an Any and a Dark appearance. The Dark value is the dark variant of the Apple system color the variable is named after, marked `assumed`. A fixed color has no Dark entry. | none (primitives are never used in views) | `DesignSystemResourceTests.figmaColors`: add `(name, light, dark)` (`dark` is `nil` for a fixed color) with the Figma variable and the dark source in a comment. Both appearances are checked | (shown through its role) |
+| **Color role** | an existing primitive | `Tokens/DSColor.swift`: a `static let` under the right `MARK`, doc comment naming the Figma variable | `DesignSystemTokenTests.semanticColorRolesPointAtTheirFigmaPrimitives`: add `(role, DSColor.x, "Primitive")`. It runs in light and dark | `GalleryData.colors` |
 | **Icon** | `Resources/DSIcons.xcassets/Icon<Name>.imageset/`: the Figma SVG, plus a `Contents.json` copied from `IconClock` (`template-rendering-intent: template`, `preserves-vector-representation: true`) | `Tokens/DSIcon.swift`: a `case` with a `Figma <layer name>: <purpose>` doc comment, plus its `resource` mapping | `DesignSystemResourceTests.iconExistsAsTintableTemplate` `arguments:`, add `"Icon<Name>"`. `everyIconResolvesFromTheCatalog` covers the case automatically | No icon section yet. The first icon change adds one that loops over `DSIcon.allCases` |
 | **Text style** | n/a | `Tokens/DSTypography.swift`: a `DSTextStyle(size:weight:relativeTo:)` with the Figma size and weight, and the iOS text style it scales with | `DesignSystemTokenTests.typeRampMatchesFigma` | `GalleryData.textStyles`, with real copy as the sample |
 | **Spacing / radius** | n/a | `Tokens/DSSpacing.swift` / `DSRadius.swift`: a raw scale step, or a **semantic alias** pointing at a step, with a doc comment saying where it is used | `spacingScaleMatchesFigma` / `screenSpacingMatchesFigma` / `radiusScaleMatchesFigma` | `GalleryData.spacing` / `GalleryData.radii` for scale steps |
@@ -24,6 +24,7 @@ Then apply the rules that hold for every change type:
 - A value the Figma frame does not give gets `assumed` in its doc comment, saying what was assumed.
 - Prefer an alias over adding a raw step. Add a raw step only when Figma uses a value that no step has.
 - An asset is referenced by its generated symbol (`Color(.accentsGreen)`, `.iconClock`), never by a string.
+- An image that needs its own dark look gets a dark variant in the same imageset: a second entry with `"appearances": [{"appearance": "luminosity", "value": "dark"}]`. Leave the Any image untouched so light mode doesn't change, and pin the variant in `DesignSystemResourceTests` (see `landerArtworkHasATransparentBackgroundInDark`).
 - Changing an existing token's value is a Figma change: update its test expectation in the same diff, and say so in the report.
 
 ## Rules for a DS component
@@ -47,6 +48,7 @@ For each changed file under `DesignSystem/` or each new view, check:
 - [ ] No literal spacing or radius numbers where a token exists. Aliases are used over raw steps.
 - [ ] Icons come from `DSIcon`, and assets are referenced by generated symbol, never by a string name.
 - [ ] Every new token, role or icon has its test expectation and its Gallery entry. Every changed value has an updated expectation.
+- [ ] Every new color set has a Dark appearance, or is fixed on purpose, and both appearances are pinned in the tests.
 - [ ] New SVG imagesets are templates (`template-rendering-intent: template`).
 - [ ] Doc comments name the Figma variable or layer, or say `assumed`.
 - [ ] New math sits in a pure static function with tests. Selectable controls keep the `.isSelected` trait.

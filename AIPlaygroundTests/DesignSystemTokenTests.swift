@@ -3,8 +3,8 @@
 //  AIPlaygroundTests
 //
 //  Pins the Swift token layer to the MealPrep Figma spec: semantic color roles
-//  point at the right primitives, and the type ramp, spacing, radius and size
-//  scales carry the Figma values.
+//  point at the right primitives in light and dark, and the type ramp, spacing,
+//  radius and size scales carry the Figma values.
 //
 
 import SwiftUI
@@ -17,15 +17,18 @@ struct DesignSystemTokenTests {
 
     // MARK: Colors
 
-    @Test func semanticColorRolesPointAtTheirFigmaPrimitives() {
+    /// Roles are resolved with `Color.resolve(in:)` in each appearance, so a role
+    /// whose primitive only matches in light can't pass.
+    @Test(arguments: [ColorScheme.light, .dark])
+    func semanticColorRolesPointAtTheirFigmaPrimitives(scheme: ColorScheme) {
         let expectations: [(role: String, color: Color, primitive: String)] = [
             ("brand", DSColor.brand, "AccentsGreen"),
             ("backgroundCanvas", DSColor.backgroundCanvas, "BackgroundsCanvas"),
-            ("backgroundBrand", DSColor.backgroundBrand, "AccentsGreen"),
+            ("backgroundBrand", DSColor.backgroundBrand, "BackgroundsBrand"),
             ("surface", DSColor.surface, "BackgroundsPrimary"),
             ("surfaceSubtle", DSColor.surfaceSubtle, "BackgroundsSecondary"),
             ("surfaceElevated", DSColor.surfaceElevated, "BackgroundsSecondaryElevated"),
-            ("surfaceInverse", DSColor.surfaceInverse, "GraysBlack"),
+            ("surfaceInverse", DSColor.surfaceInverse, "LabelsPrimary"),
             ("textPrimary", DSColor.textPrimary, "LabelsPrimary"),
             ("textSecondary", DSColor.textSecondary, "LabelsSecondary"),
             ("textDisabled", DSColor.textDisabled, "LabelsQuaternary"),
@@ -35,18 +38,34 @@ struct DesignSystemTokenTests {
             ("borderSubtle", DSColor.borderSubtle, "BackgroundsSecondary"),
             ("highlight", DSColor.highlight, "VibrantLabelsDarkPrimary"),
         ]
+        let environment = Self.environment(scheme)
         for item in expectations {
-            guard let primitive = UIColor(named: item.primitive) else {
+            // `Color("Missing")` resolves without failing, so check the set exists.
+            guard UIColor(named: item.primitive) != nil else {
                 Issue.record("Missing primitive \(item.primitive)")
                 continue
             }
-            let expected = TestColor.rgba(primitive)
-            let actual = TestColor.rgba(UIColor(item.color))
-            #expect(abs(actual.red - expected.red) < 0.005, "\(item.role) red")
-            #expect(abs(actual.green - expected.green) < 0.005, "\(item.role) green")
-            #expect(abs(actual.blue - expected.blue) < 0.005, "\(item.role) blue")
-            #expect(abs(actual.alpha - expected.alpha) < 0.005, "\(item.role) alpha")
+            let expected = Color(item.primitive).resolve(in: environment)
+            let actual = item.color.resolve(in: environment)
+            #expect(actual == expected, "\(item.role) in \(scheme)")
         }
+    }
+
+    /// Guards the test above: if resolving ignored the scheme, light and dark
+    /// would match and every role would pass in dark for free.
+    @Test func colorResolutionFollowsTheColorScheme() {
+        let light = Color("LabelsPrimary").resolve(in: Self.environment(.light))
+        let dark = Color("LabelsPrimary").resolve(in: Self.environment(.dark))
+        #expect(light != dark)
+        // Black and white are 0 and 1 in linear and gamma-encoded sRGB alike.
+        #expect(light.red < 0.01 && light.green < 0.01 && light.blue < 0.01)
+        #expect(dark.red > 0.99 && dark.green > 0.99 && dark.blue > 0.99)
+    }
+
+    private static func environment(_ scheme: ColorScheme) -> EnvironmentValues {
+        var environment = EnvironmentValues()
+        environment.colorScheme = scheme
+        return environment
     }
 
     // MARK: Typography (Figma "Promo" ramp, rendered in SF Pro)
@@ -142,6 +161,13 @@ struct DesignSystemTokenTests {
     @Test func shimmerMatchesFigma() {
         // "TextAnimationSliding" is a 104pt band over the 179pt-wide "€82".
         #expect(abs(DSEffect.shimmerBandWidthRatio - 104.0 / 179.0) < 0.0001)
+    }
+
+    @Test func brandShimmerBlendModeFollowsTheColorScheme() {
+        // Light: `.screen`, as in Figma. Dark: `.multiply` (assumed), so the band
+        // stays visible over the white hero number.
+        #expect(DSEffect.brandShimmerBlendMode(for: .light) == .screen)
+        #expect(DSEffect.brandShimmerBlendMode(for: .dark) == .multiply)
     }
 
     @Test func everyIconResolvesFromTheCatalog() {
