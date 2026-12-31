@@ -28,6 +28,7 @@ struct DesignSystemGallery: View {
                 colorsSection
                 typographySection
                 scalesSection
+                iconsSection
                 buttonsSection
                 headerSection
                 budgetSection
@@ -109,6 +110,20 @@ struct DesignSystemGallery: View {
                             .dsTextStyle(.caption)
                             .foregroundStyle(DSColor.textSecondary)
                     }
+                }
+            }
+        }
+    }
+
+    private var iconsSection: some View {
+        GallerySection("Icons") {
+            HStack(spacing: DSSpacing.m) {
+                ForEach(DSIcon.allCases, id: \.self) { icon in
+                    icon.image
+                        .resizable()
+                        .scaledToFit()
+                        .frame(width: DSSize.iconGlyph, height: DSSize.iconGlyph)
+                        .foregroundStyle(DSColor.textPrimary)
                 }
             }
         }

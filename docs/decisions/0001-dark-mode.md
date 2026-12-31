@@ -2,7 +2,7 @@
 
 ## Status
 
-Accepted, 2026-12-31. First ADR, supersedes nothing.
+Accepted, 2026-12-31. First ADR, supersedes nothing. Decision 4 is superseded by [0002](0002-settings-and-appearance-override.md): the app follows the device only until an appearance is chosen in Settings.
 
 ## Context
 

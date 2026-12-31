@@ -5,7 +5,7 @@
 //  Drives the MealPrep journey: Lander → three questions → weekly plan.
 //  The flow decides which question comes next; the screens push it with
 //  their DovetailRouter. Once the last question is answered, `mealPlan` is
-//  set and the root swaps to the plan.
+//  set and the root swaps to the plan, until `reset()` starts over.
 //
 
 import Observation
@@ -68,5 +68,11 @@ final class MealPrepFlow {
             return nil
         }
         return next
+    }
+
+    /// Starts over: clears the answers and the plan.
+    func reset() {
+        preferences = MealPreferences()
+        mealPlan = nil
     }
 }

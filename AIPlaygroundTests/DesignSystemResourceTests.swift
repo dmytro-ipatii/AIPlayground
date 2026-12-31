@@ -99,7 +99,7 @@ struct DesignSystemResourceTests {
         #expect(try TestImage.alpha(of: light, atX: 0, y: 0) > 0.99, "light corner is opaque")
     }
 
-    @Test(arguments: ["IconChevronBigLeft", "IconClock", "IconUser", "IconCash"])
+    @Test(arguments: ["IconChevronBigLeft", "IconClock", "IconUser", "IconCash", "IconSettings"])
     func iconExistsAsTintableTemplate(name: String) throws {
         let image = try #require(UIImage(named: name), "Missing icon \(name)")
         #expect(image.renderingMode == .alwaysTemplate, "\(name) must be a template so tokens can tint it")

@@ -8,11 +8,14 @@
 import SwiftUI
 
 struct ContentView: View {
+    let appearance: AppearanceSettings
+
     var body: some View {
-        MealPrepRootView()
+        MealPrepRootView(appearance: appearance)
     }
 }
 
 #Preview {
-    ContentView()
+    @Previewable @State var appearance = AppearanceSettings()
+    ContentView(appearance: appearance)
 }

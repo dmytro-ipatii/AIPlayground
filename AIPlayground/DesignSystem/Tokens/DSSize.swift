@@ -33,6 +33,9 @@ enum DSSize {
     static let dayChipHeight: CGFloat = 40
     static let tileHeight: CGFloat = 104
     static let skeletonLineHeight: CGFloat = 16
+    /// Least height of the day card under the plan's fixed header: room for the
+    /// day and its meal. With less, the whole plan scrolls. Not in Figma — assumed.
+    static let dayCardMinHeight: CGFloat = 100
 
     // Artwork
     /// Lander illustration (shopping bag).

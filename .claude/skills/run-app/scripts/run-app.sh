@@ -12,6 +12,9 @@
 # DEVICE overrides the simulator name (default: iPhone 18 Pro).
 # IOS_VERSION overrides its runtime (default: 27.3, the deployment target).
 # SETTLE overrides the seconds to wait after launch before the screenshot (default: 3).
+# With --appearance or --screenshot the app gets `-appearance system`, so it
+# ignores a choice saved in its Settings; pass your own -appearance after -- to
+# override that.
 # The content size, the appearance and the status bar override are restored
 # when the script exits.
 
@@ -39,6 +42,16 @@ case "$appearance" in
     ""|light|dark) ;;
     *) usage ;;
 esac
+
+# A light/dark choice saved in the app's Settings overrides the simulator's
+# appearance. "system" makes the app ignore it, so a screenshot shows what was
+# asked for. An -appearance the caller passes to the app wins.
+if [[ -n "$appearance" || -n "$screenshot" ]]; then
+    case " ${launch_args[*]-} " in
+        *" -appearance "*) ;;
+        *) launch_args+=(-appearance system) ;;
+    esac
+fi
 
 script_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 repo_root="$(git -C "$script_dir" rev-parse --show-toplevel)"

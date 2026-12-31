@@ -2,7 +2,7 @@
 
 ## What this is
 
-A SwiftUI iOS app (iOS 27.3+, iPhone and iPad in portrait and landscape, light and dark mode, following the device appearance) that currently holds one feature: **MealPrep**. It is an onboarding flow (Lander → budget → dietary needs → nutritional goals) that ends on a weekly meal plan. Every screen, token and value comes from a MealPrep Figma file, and the code refers to it throughout ("Figma `Accents/Green`", "Figma \"05 Weekly meal plan\""). A value the Figma file does not give is marked `assumed` in its doc comment. Keep both conventions.
+A SwiftUI iOS app (iOS 27.3+, iPhone and iPad in portrait and landscape, light and dark mode, following the device appearance until one is chosen in Settings) that currently holds one main feature, **MealPrep**, plus a small **Settings** sheet opened from it. MealPrep is an onboarding flow (Lander → budget → dietary needs → nutritional goals) that ends on a weekly meal plan. Every MealPrep screen, token and value comes from a MealPrep Figma file (Settings has no frame there, so its layout is `assumed`), and the code refers to it throughout ("Figma `Accents/Green`", "Figma \"05 Weekly meal plan\""). A value the Figma file does not give is marked `assumed` in its doc comment. Keep both conventions.
 
 ### Design source
 
@@ -50,9 +50,10 @@ Build for the simulator only. The app target signs manually with the owner's pro
 
 ### Navigation and flow state (`Features/MealPrep`)
 
-- `ContentView` → `MealPrepRootView`, which owns a single `@Observable MealPrepFlow`.
+- `AIPlaygroundApp` → `ContentView` → `MealPrepRootView`, which owns a single `@Observable MealPrepFlow`.
 - The **flow decides, the screen navigates.** `MealPrepFlow.advance(from:)` returns the next `OnboardingStep`, or `nil` when the question is unanswered or was the last one. Each `OnboardingStepView` gets the `Router` from `DovetailRouterView { router in … }`. It pushes the next step with `router.showScreen(.push) { router in … }` and goes back with `router.dismissScreen`.
-- After the last question the flow sets `mealPlan`. The root then replaces the whole router with `WeeklyMealPlanView`, so there is no way back into onboarding.
+- After the last question the flow sets `mealPlan`. The root then replaces the onboarding router with a second `DovetailRouterView` holding `WeeklyMealPlanView`, so Back can't reach onboarding. The only way back is Settings › "Reset meal plan": `MealPrepFlow.reset()` clears the answers and the plan, and the root swaps to the Lander.
+- **Settings** (`Features/Settings`) is a sheet opened from the plan with `router.showScreen(.sheet)`. `AppearanceSettings` holds the saved light/dark choice (`nil` = follow the device). `AIPlaygroundApp` owns the one instance, shared by all windows. `MealPrepRootView` applies it at the root, and `SettingsView` applies it again inside the sheet. The launch argument `-appearance system` ignores a saved choice; UI tests pass it. See `docs/decisions/0002-settings-and-appearance-override.md`.
 - `MealPrepFlow(makePlan:)` takes the plan-generation closure. The default is `MealPlan.sample`, a placeholder until real generation exists. Tests inject their own closure.
 - `OnboardingStep` order (from `CaseIterable`) sets both the question order and the progress values (25/50/75%). `PreferenceSelection<Option>` models a "pick any, or the exclusive *None*" answer (`unanswered` / `noPreference` / `options`).
 - Money is `Decimal` in EUR and is built from whole cents, never from float literals.
@@ -62,12 +63,12 @@ Build for the simulator only. The app target signs manually with the owner's pro
 - **Colors have two tiers.** Primitives live in `Resources/DSColors.xcassets`, one color set per Figma variable (`Accents/Green` → `AccentsGreen`). Semantic roles live in `Tokens/DSColor.swift` (`brand`, `surfaceSubtle`, `textOnBrand`…). Components and screens use **roles only**. To re-theme, point a role at a different primitive.
 - **Typography:** apply type with `.dsTextStyle(.title2)` and never `.font(...)` directly. `DSTextStyle` holds the Figma size and weight plus the iOS text style it scales with (`@ScaledMetric`, so Dynamic Type works). `DSTypography.design` switches the font design for the whole app.
 - Spacing (`DSSpacing`) has a raw scale plus semantic aliases (`screenHorizontal`, `cardPadding`…). Prefer the aliases. Radius, size, layout and effect tokens follow the same pattern in `Tokens/`.
-- Icons are Figma SVGs stored as **template** images in `Resources/DSIcons.xcassets` and exposed through the `DSIcon` enum, so color tokens can tint them.
+- Icons are Figma SVGs stored as **template** images in `Resources/DSIcons.xcassets` and exposed through the `DSIcon` enum, so color tokens can tint them. The exception is the Settings gear (`IconSettings`), which is not in Figma and is `assumed`.
 - Components carry a `DS` prefix and use the system's own patterns where possible: `.buttonStyle(.dsPrimary)` gets its disabled look from `.disabled()`, and `DSSlider` hands its accessibility to a system `Slider`.
 - **Testable geometry lives in pure static functions** apart from the views: `DSSliderMath`, `DSShimmerMath`, `DSVerticalBiasLayout.originY`, `DSProgressBar.clamped`. Put new layout or animation math in the same kind of function so it can be unit-tested.
-- Screens place their content two fifths of the way down the free space with `DSVerticalBiasLayout`. `OnboardingQuestionScreen` falls back to a `ScrollView` through `ViewThatFits` when large Dynamic Type no longer fits.
+- Screens place their content two fifths of the way down the free space with `DSVerticalBiasLayout`. `OnboardingQuestionScreen` falls back to a `ScrollView` through `ViewThatFits` when large Dynamic Type no longer fits. `WeeklyMealPlanView` does the same when its header leaves too little room for the day card.
 - `Gallery/DesignSystemGallery` is a living catalog shown in Xcode Previews only; the app has no route to it. Add new tokens and components to it.
-- **Dark mode** follows the device appearance, and nothing forces a scheme. Each `DSColors.xcassets` set has an Any and a Dark appearance, except `VibrantLabelsDarkPrimary` and `GraysBlack`, which are fixed. Figma has no dark values, so the dark values are the dark variants of the Apple system colors the Figma variables are named after (`Labels/Primary` → `label`), marked `assumed`. Two roles were re-pointed so they adapt: `surfaceInverse` → `LabelsPrimary`, and `backgroundBrand` → `BackgroundsBrand` (deep green in dark, not in Figma). The shimmer blend comes from `DSEffect.brandShimmerBlendMode(for:)`. The Lander bag has a dark-only cut-out variant in the same imageset. See `docs/decisions/0001-dark-mode.md`.
+- **Dark mode** follows the device appearance until Settings overrides it (ADR 0002). Each `DSColors.xcassets` set has an Any and a Dark appearance, except `VibrantLabelsDarkPrimary` and `GraysBlack`, which are fixed. Figma has no dark values, so the dark values are the dark variants of the Apple system colors the Figma variables are named after (`Labels/Primary` → `label`), marked `assumed`. Two roles were re-pointed so they adapt: `surfaceInverse` → `LabelsPrimary`, and `backgroundBrand` → `BackgroundsBrand` (deep green in dark, not in Figma). The shimmer blend comes from `DSEffect.brandShimmerBlendMode(for:)`. The Lander bag has a dark-only cut-out variant in the same imageset. See `docs/decisions/0001-dark-mode.md`.
 
 ## Tests
 
