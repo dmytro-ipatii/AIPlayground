@@ -9,9 +9,12 @@ import SwiftUI
 
 @main
 struct AIPlaygroundApp: App {
+    /// Shared by every window, so a change in one shows in all of them.
+    @State private var appearance = AppearanceSettings()
+
     var body: some Scene {
         WindowGroup {
-            ContentView()
+            ContentView(appearance: appearance)
         }
     }
 }

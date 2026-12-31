@@ -135,6 +135,7 @@ struct DesignSystemTokenTests {
         #expect(DSSize.dayChipHeight == 40)
         #expect(DSSize.tileHeight == 104)
         #expect(DSSize.skeletonLineHeight == 16)
+        #expect(DSSize.dayCardMinHeight == 100)
         #expect(DSSize.borderHairline == 1)
     }
 

@@ -2,9 +2,9 @@
 //  DSIcon.swift
 //  AIPlayground
 //
-//  Icons of the MealPrep design system: the exact Figma SVGs, stored as
-//  template vectors in `DesignSystem/Resources/DSIcons.xcassets` so color
-//  tokens tint them.
+//  Icons of the MealPrep design system: the exact Figma SVGs, plus the assumed
+//  ones Figma doesn't have, stored as template vectors in
+//  `DesignSystem/Resources/DSIcons.xcassets` so color tokens tint them.
 //
 
 import SwiftUI
@@ -18,6 +18,9 @@ enum DSIcon: CaseIterable {
     case user
     /// Figma `cash`: price.
     case cash
+    /// Not in Figma: opens Settings. Gear drawn in the stroke style of the
+    /// Figma icons — assumed.
+    case settings
 
     var resource: ImageResource {
         switch self {
@@ -25,6 +28,7 @@ enum DSIcon: CaseIterable {
         case .clock: .iconClock
         case .user: .iconUser
         case .cash: .iconCash
+        case .settings: .iconSettings
         }
     }
 

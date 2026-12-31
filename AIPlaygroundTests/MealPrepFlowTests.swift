@@ -82,4 +82,34 @@ struct MealPrepFlowTests {
         #expect(received == flow.preferences)
         #expect(received?.weeklyBudget == 120)
     }
+
+    @Test func resettingClearsTheAnswersAndThePlan() {
+        let flow = MealPrepFlow()
+        finishOnboarding(flow)
+        #expect(flow.mealPlan != nil)
+
+        flow.reset()
+        #expect(flow.mealPlan == nil)
+        #expect(flow.preferences == MealPreferences())
+    }
+
+    @Test func onboardingWorksAgainAfterAReset() {
+        let flow = MealPrepFlow()
+        finishOnboarding(flow)
+        flow.reset()
+
+        #expect(!flow.canContinue(from: .dietaryNeeds))
+        #expect(!flow.canContinue(from: .nutritionalGoals))
+        finishOnboarding(flow)
+        #expect(flow.mealPlan == .sample)
+    }
+
+    private func finishOnboarding(_ flow: MealPrepFlow) {
+        flow.preferences.weeklyBudget = 120
+        #expect(flow.advance(from: .budget) == .dietaryNeeds)
+        flow.preferences.dietaryNeeds.toggle(.vegan)
+        #expect(flow.advance(from: .dietaryNeeds) == .nutritionalGoals)
+        flow.preferences.nutritionalGoals.toggle(.lowSalt)
+        #expect(flow.advance(from: .nutritionalGoals) == nil)
+    }
 }

@@ -6,39 +6,49 @@
 //  servings and price, then Ingredients and Recipe. The Figma file only has
 //  placeholder lines ("Empty") for those two sections, so they show skeletons.
 //  The card runs to the bottom of the screen and scrolls when its content is
-//  taller than the space.
+//  taller than the space, unless the page around it scrolls instead.
 //
 
 import SwiftUI
 
 struct DayPlanCard: View {
     let day: DayPlan
+    /// `false` shows the card at its natural height, for a page that scrolls itself.
+    var scrolls = true
 
     private var shape: UnevenRoundedRectangle {
         UnevenRoundedRectangle(topLeadingRadius: DSRadius.xl, topTrailingRadius: DSRadius.xl)
     }
 
     var body: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: DSSpacing.cardSectionGap) {
-                Text(day.weekday.name())
-                    .dsTextStyle(.title3)
-                    .accessibilityAddTraits(.isHeader)
-
-                mealSummary
-
-                PlaceholderSection(title: "Ingredients")
-                PlaceholderSection(title: "Recipe")
+        Group {
+            if scrolls {
+                ScrollView { content }
+                    .scrollBounceBehavior(.basedOnSize)
+                    .scrollIndicators(.hidden)
+            } else {
+                content
             }
-            .foregroundStyle(DSColor.textPrimary)
-            .padding(DSSpacing.cardPadding)
-            .frame(maxWidth: .infinity, alignment: .leading)
         }
-        .scrollBounceBehavior(.basedOnSize)
-        .scrollIndicators(.hidden)
-        .frame(maxHeight: .infinity)
+        .frame(maxHeight: .infinity, alignment: .top)
         .background(DSColor.surface, in: shape)
         .clipShape(shape)
+    }
+
+    private var content: some View {
+        VStack(alignment: .leading, spacing: DSSpacing.cardSectionGap) {
+            Text(day.weekday.name())
+                .dsTextStyle(.title3)
+                .accessibilityAddTraits(.isHeader)
+
+            mealSummary
+
+            PlaceholderSection(title: "Ingredients")
+            PlaceholderSection(title: "Recipe")
+        }
+        .foregroundStyle(DSColor.textPrimary)
+        .padding(DSSpacing.cardPadding)
+        .frame(maxWidth: .infinity, alignment: .leading)
     }
 
     private var mealSummary: some View {
