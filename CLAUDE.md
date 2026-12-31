@@ -2,7 +2,7 @@
 
 ## What this is
 
-A SwiftUI iOS app (iOS 27.3+, iPhone and iPad in portrait and landscape, light mode only) that currently holds one feature: **MealPrep**. It is an onboarding flow (Lander → budget → dietary needs → nutritional goals) that ends on a weekly meal plan. Every screen, token and value comes from a MealPrep Figma file, and the code refers to it throughout ("Figma `Accents/Green`", "Figma \"05 Weekly meal plan\""). A value the Figma file does not give is marked `assumed` in its doc comment. Keep both conventions.
+A SwiftUI iOS app (iOS 27.3+, iPhone and iPad in portrait and landscape, light and dark mode, following the device appearance) that currently holds one feature: **MealPrep**. It is an onboarding flow (Lander → budget → dietary needs → nutritional goals) that ends on a weekly meal plan. Every screen, token and value comes from a MealPrep Figma file, and the code refers to it throughout ("Figma `Accents/Green`", "Figma \"05 Weekly meal plan\""). A value the Figma file does not give is marked `assumed` in its doc comment. Keep both conventions.
 
 ### Design source
 
@@ -67,11 +67,11 @@ Build for the simulator only. The app target signs manually with the owner's pro
 - **Testable geometry lives in pure static functions** apart from the views: `DSSliderMath`, `DSShimmerMath`, `DSVerticalBiasLayout.originY`, `DSProgressBar.clamped`. Put new layout or animation math in the same kind of function so it can be unit-tested.
 - Screens place their content two fifths of the way down the free space with `DSVerticalBiasLayout`. `OnboardingQuestionScreen` falls back to a `ScrollView` through `ViewThatFits` when large Dynamic Type no longer fits.
 - `Gallery/DesignSystemGallery` is a living catalog shown in Xcode Previews only; the app has no route to it. Add new tokens and components to it.
-- Light mode is forced in `AIPlaygroundApp` (`.preferredColorScheme(.light)`) until the color sets get "Dark" appearances.
+- **Dark mode** follows the device appearance, and nothing forces a scheme. Each `DSColors.xcassets` set has an Any and a Dark appearance, except `VibrantLabelsDarkPrimary` and `GraysBlack`, which are fixed. Figma has no dark values, so the dark values are the dark variants of the Apple system colors the Figma variables are named after (`Labels/Primary` → `label`), marked `assumed`. Two roles were re-pointed so they adapt: `surfaceInverse` → `LabelsPrimary`, and `backgroundBrand` → `BackgroundsBrand` (deep green in dark, not in Figma). The shimmer blend comes from `DSEffect.brandShimmerBlendMode(for:)`. The Lander bag has a dark-only cut-out variant in the same imageset. See `docs/decisions/0001-dark-mode.md`.
 
 ## Tests
 
-- **Unit tests** (`AIPlaygroundTests`) use Swift Testing (`@Test`, `#expect`, parameterized `arguments:`). `DesignSystemTokenTests` and `DesignSystemResourceTests` pin every token, color-set value and icon to the Figma spec. Changing a token on purpose means updating those expectations too.
+- **Unit tests** (`AIPlaygroundTests`) use Swift Testing (`@Test`, `#expect`, parameterized `arguments:`). `DesignSystemTokenTests` and `DesignSystemResourceTests` pin every token, color-set value (light and dark) and icon to the Figma spec. Changing a token on purpose means updating those expectations too.
 - Each test file is named after the area it covers (`MealPrepModelTests`, `MealPrepFlowTests`, `MealPrepFlowUITests`). Add a test to the matching file, or start a new file named the same way.
 - Unit tests cover flow logic only. Pushing and popping screens is the router's job and is covered by **UI tests** (`MealPrepFlowUITests`, XCTest).
 - UI tests find elements by their **visible English copy** ("Create your meal plan", "Continue", "None", "Bon appetit!") and check the `.isSelected` trait on tiles and day chips. Renaming UI strings or dropping `.accessibilityAddTraits(isSelected ? .isSelected : [])` breaks them.

@@ -1,36 +1,44 @@
 #!/usr/bin/env bash
 #
 # Build AIPlayground for the simulator, install it, launch it and optionally
-# take a screenshot, at the default or a chosen Dynamic Type size.
+# take a screenshot, at the default or a chosen Dynamic Type size and appearance.
 #
 #   bash run-app.sh
 #   bash run-app.sh --screenshot /path/lander.png
 #   bash run-app.sh --screenshot /path/lander-ax5.png --content-size accessibility-extra-extra-extra-large
+#   bash run-app.sh --screenshot /path/lander-dark.png --appearance dark
 #   bash run-app.sh --screenshot /path/x.png -- -SomeLaunchArgument YES
 #
 # DEVICE overrides the simulator name (default: iPhone 18 Pro).
 # IOS_VERSION overrides its runtime (default: 27.3, the deployment target).
 # SETTLE overrides the seconds to wait after launch before the screenshot (default: 3).
-# The content size and the status bar override are restored when the script exits.
+# The content size, the appearance and the status bar override are restored
+# when the script exits.
 
 set -euo pipefail
 
 usage() {
-    echo "usage: bash run-app.sh [--screenshot <png>] [--content-size <size>] [-- <launch args...>]" >&2
+    echo "usage: bash run-app.sh [--screenshot <png>] [--content-size <size>] [--appearance light|dark] [-- <launch args...>]" >&2
     exit 64
 }
 
 screenshot=""
 content_size=""
+appearance=""
 launch_args=()
 while [[ $# -gt 0 ]]; do
     case "$1" in
         --screenshot)   [[ $# -ge 2 ]] || usage; screenshot="$2"; shift 2 ;;
         --content-size) [[ $# -ge 2 ]] || usage; content_size="$2"; shift 2 ;;
+        --appearance)   [[ $# -ge 2 ]] || usage; appearance="$2"; shift 2 ;;
         --)             shift; launch_args=("$@"); break ;;
         *)              usage ;;
     esac
 done
+case "$appearance" in
+    ""|light|dark) ;;
+    *) usage ;;
+esac
 
 script_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 repo_root="$(git -C "$script_dir" rev-parse --show-toplevel)"
@@ -78,10 +86,15 @@ app="$derived_data/Build/Products/Debug-iphonesimulator/AIPlayground.app"
 bundle_id="$(plutil -extract CFBundleIdentifier raw "$app/Info.plist")"
 
 previous_size="$(xcrun simctl ui "$udid" content_size)"
+previous_appearance="$(xcrun simctl ui "$udid" appearance)"
 restore() {
     if [[ -n "$content_size" ]]; then
         xcrun simctl ui "$udid" content_size "$previous_size" || true
         echo "content size restored to $previous_size"
+    fi
+    if [[ -n "$appearance" ]]; then
+        xcrun simctl ui "$udid" appearance "$previous_appearance" || true
+        echo "appearance restored to $previous_appearance"
     fi
     if [[ -n "$screenshot" ]]; then
         xcrun simctl status_bar "$udid" clear || true
@@ -89,8 +102,16 @@ restore() {
 }
 trap restore EXIT
 
+# Appearance first, then content size, then a pause, so both are applied before
+# the app launches. Together they were once seen to launch in the old appearance.
+if [[ -n "$appearance" ]]; then
+    xcrun simctl ui "$udid" appearance "$appearance"
+fi
 if [[ -n "$content_size" ]]; then
     xcrun simctl ui "$udid" content_size "$content_size"
+fi
+if [[ -n "$appearance" || -n "$content_size" ]]; then
+    sleep 2
 fi
 if [[ -n "$screenshot" ]]; then
     # Figma frames show 9:41 and a full battery; match them for comparison.
@@ -100,7 +121,7 @@ fi
 
 xcrun simctl install "$udid" "$app"
 xcrun simctl launch --terminate-running-process "$udid" "$bundle_id" ${launch_args[@]+"${launch_args[@]}"} >/dev/null
-echo "launched $bundle_id (content size: $(xcrun simctl ui "$udid" content_size))"
+echo "launched $bundle_id (content size: $(xcrun simctl ui "$udid" content_size), appearance: $(xcrun simctl ui "$udid" appearance))"
 
 if [[ -n "$screenshot" ]]; then
     mkdir -p "$(dirname "$screenshot")"

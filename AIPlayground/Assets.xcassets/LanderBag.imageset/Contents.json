@@ -3,6 +3,16 @@
     {
       "filename" : "lander-bag.png",
       "idiom" : "universal"
+    },
+    {
+      "appearances" : [
+        {
+          "appearance" : "luminosity",
+          "value" : "dark"
+        }
+      ],
+      "filename" : "lander-bag-dark.png",
+      "idiom" : "universal"
     }
   ],
   "info" : {

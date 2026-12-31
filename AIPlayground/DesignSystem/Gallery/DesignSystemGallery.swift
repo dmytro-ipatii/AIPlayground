@@ -14,6 +14,8 @@ struct DesignSystemGallery: View {
     @State private var diet = "Veggie"
     @State private var day = "Mon"
     @State private var progress = 0.25
+    /// Swatch labels resolve their hex for the current appearance.
+    @Environment(\.self) private var environment
 
     var body: some View {
         ScrollView {
@@ -55,7 +57,7 @@ struct DesignSystemGallery: View {
                         Text(token.role)
                             .dsTextStyle(.bodyEmphasized)
                             .foregroundStyle(DSColor.textPrimary)
-                        Text("\(token.primitive) · \(GalleryData.hex(token.color))")
+                        Text("\(token.primitive) · \(GalleryData.hex(token.color, in: environment))")
                             .dsTextStyle(.caption)
                             .foregroundStyle(DSColor.textSecondary)
                     }
@@ -149,6 +151,7 @@ struct DesignSystemGallery: View {
                     .foregroundStyle(DSColor.textEmphasis)
                     .contentTransition(.numericText(value: budget))
                     .animation(DSEffect.animation, value: budget)
+                    .dsShimmer()
                 Text("per week")
                     .dsTextStyle(.subtitle)
                     .foregroundStyle(DSColor.textSecondary)
@@ -260,11 +263,11 @@ private enum GalleryData {
     static let colors: [(role: String, primitive: String, color: Color)] = [
         ("brand", "AccentsGreen", DSColor.brand),
         ("backgroundCanvas", "BackgroundsCanvas", DSColor.backgroundCanvas),
-        ("backgroundBrand", "AccentsGreen", DSColor.backgroundBrand),
+        ("backgroundBrand", "BackgroundsBrand", DSColor.backgroundBrand),
         ("surface", "BackgroundsPrimary", DSColor.surface),
         ("surfaceSubtle", "BackgroundsSecondary", DSColor.surfaceSubtle),
         ("surfaceElevated", "BackgroundsSecondaryElevated", DSColor.surfaceElevated),
-        ("surfaceInverse", "GraysBlack", DSColor.surfaceInverse),
+        ("surfaceInverse", "LabelsPrimary", DSColor.surfaceInverse),
         ("textPrimary", "LabelsPrimary", DSColor.textPrimary),
         ("textSecondary", "LabelsSecondary", DSColor.textSecondary),
         ("textDisabled", "LabelsQuaternary", DSColor.textDisabled),
@@ -310,10 +313,12 @@ private enum GalleryData {
 
     static let days = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"]
 
-    /// "#RRGGBB" (+ alpha % when translucent) of a resolved color.
-    static func hex(_ color: Color) -> String {
+    /// "#RRGGBB" (+ alpha % when translucent) of a color resolved for an
+    /// environment, so a swatch shows its dark value in dark mode. The resolved
+    /// `cgColor` is gamma-encoded sRGB, so the bytes match the asset catalog.
+    static func hex(_ color: Color, in environment: EnvironmentValues) -> String {
         var r: CGFloat = 0, g: CGFloat = 0, b: CGFloat = 0, a: CGFloat = 0
-        UIColor(color).getRed(&r, green: &g, blue: &b, alpha: &a)
+        UIColor(cgColor: color.resolve(in: environment).cgColor).getRed(&r, green: &g, blue: &b, alpha: &a)
         let rgb = String(format: "#%02X%02X%02X", Int((r * 255).rounded()), Int((g * 255).rounded()), Int((b * 255).rounded()))
         return a < 1 ? "\(rgb) @ \(Int((a * 100).rounded()))%" : rgb
     }
@@ -321,4 +326,9 @@ private enum GalleryData {
 
 #Preview {
     DesignSystemGallery()
+}
+
+#Preview("Dark") {
+    DesignSystemGallery()
+        .preferredColorScheme(.dark)
 }

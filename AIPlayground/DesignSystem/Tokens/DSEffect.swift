@@ -16,13 +16,19 @@ enum DSEffect {
     static let pressedOpacity: Double = 0.85
 
     /// Figma "TextAnimationSliding": brand green fading in and out across the
-    /// hero number, blended with `.screen`.
+    /// hero number, blended by `brandShimmerBlendMode(for:)`.
     static let brandShimmer = LinearGradient(
         colors: [DSColor.brand.opacity(0), DSColor.brand, DSColor.brand.opacity(0)],
         startPoint: .leading,
         endPoint: .trailing
     )
-    static let brandShimmerBlendMode: BlendMode = .screen
+    /// Blend of the shimmer over the hero number. Light: `.screen`, as in Figma.
+    /// Dark: `.multiply`, assumed. `.screen` would vanish over the white text,
+    /// while green × white gives a green band. This relies on `DSColor.textEmphasis`
+    /// being white in dark mode.
+    static func brandShimmerBlendMode(for scheme: ColorScheme) -> BlendMode {
+        scheme == .dark ? .multiply : .screen
+    }
     /// Band width relative to the text it sweeps (104pt over the 179pt "€82").
     static let shimmerBandWidthRatio: CGFloat = 104.0 / 179.0
     /// Band position shown when Reduce Motion is on: where Figma draws it.
